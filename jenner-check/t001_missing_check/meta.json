@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_missing_check",
+  "source_file": "Missing_check.sas",
+  "source_blob_sha": "d5b39549c33d472b9aa31cb67e6aabb91f1a9218",
+  "source_commit": "fb428b0e818cbccd5f2588da15a91f557722ff74",
+  "notes": "Missing_check.sas with the two path macro variables redirected; autoexec builds small stand-in dm/sc/qsmd/qsop/ex/ft datasets. Analysis logic unchanged."
+}

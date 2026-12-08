@@ -1,0 +1,539 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* small stand-in input datasets for the libname the script reads */
+4          libname mk "./input";
+NOTE: Library MK assigned path=./input.
+5          data mk.dm; length usubjid $8 sex $1; input usubjid $ sex $; datalines;
+8          ;
+9          run;
+NOTE: DATA MK.DM
+
+NOTE: Processing inline DATALINES (2 lines)
+
+NOTE: The data set MK.DM has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+10         data mk.qsmd; length usubjid $8 qstestcd $8 qsstresc $8; input usubjid $ qstestcd $ qsstresc $ qsstresn; datalines;
+14         ;
+15         run;
+NOTE: DATA MK.QSMD
+
+NOTE: Processing inline DATALINES (3 lines)
+
+NOTE: The data set MK.QSMD has 3 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+16         data mk.ex; length usubjid $8 extrt $10; input usubjid $ extrt $; datalines;
+19         ;
+20         run;
+NOTE: DATA MK.EX
+
+NOTE: Processing inline DATALINES (2 lines)
+
+NOTE: The data set MK.EX has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+21         data mk.ft; length usubjid $8 fttestcd $8 ftstat $10 ftstresc $8; input usubjid $ fttestcd $ ftstat & $10. ftstresc $ ftstresn; datalines;
+25         ;
+26         run;
+NOTE: DATA MK.FT
+
+NOTE: Processing inline DATALINES (3 lines)
+
+NOTE: The data set MK.FT has 3 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+27         data mk.sc; length usubjid $8 sctestcd $8; input usubjid $ sctestcd $; datalines;
+30         ;
+31         run;
+NOTE: DATA MK.SC
+
+NOTE: Processing inline DATALINES (2 lines)
+
+NOTE: The data set MK.SC has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+32         data mk.qsop; length usubjid $8 qstestcd $8 qsstresc $8; input usubjid $ qstestcd $ qsstresc $ qsstresn; datalines;
+35         ;
+36         run;
+NOTE: DATA MK.QSOP
+
+NOTE: Processing inline DATALINES (2 lines)
+
+NOTE: The data set MK.QSOP has 2 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+37
+38         ***********************************************************************
+39             COLLABORATIVE STUDIES COORDINATING CENTER
+40
+41             REQUEST NUMBER:  BP0004
+42
+43             REQUEST TITLE:   SAS Program Templates for Consortium
+44
+45             REQUEST DESCR:   Develop template SAS programs for common tasks related
+46                              to the BACPAC Data Portal activities. Our goal is to
+47                              provide programs that consortium can utilize when (1)
+48                              preparing data for transfer to the BACPAC Data Portal or
+49                             (2) analyzing data on the BACPAC Data Portal.
+50
+51             STUDY:           BACPAC
+52
+53             MANUSCRIPT #:    BPC-003
+54
+55             PROGRAMMER:      Kinsey Helton
+56
+57             REQUESTOR:       Micah McCumber
+58
+59             SUBMITTED BY:    Anna Batorsky
+60
+61             DATE:            07/18/2022
+62         ----------------------------------------------------------------------
+63             JOBNAME:         Missing_check
+64
+65             JOB DESCRIPTION: The goal of this SAS job is to be able to read in the specifications files
+66                              and dataset files and make sure that there are no rows missing both �STRESC
+67                              and �STRESN values or EXTRT (EX dataset only).
+68                              The exception is if FTSTAT=�Not done� in the FT dataset � in this case
+69                              �STRESC and �STRESN are allowed to be missing.
+70
+71             LANGUAGE/VER:    SAS - Ver 9.4
+72
+73             HISTORY (PROG):  Missing_check -- klh5225 220718
+74
+75             RELATED:         BP0001, STRESN_to_STRESC.sas, Codelist_check.sas
+76
+77             PROGRAM NOTES:   This program assumes:
+78                                 1. all input data files exist in the same directory
+79
+80         -----------------------------------------------------------------------
+81             INPUT FILES:     list of SAS dataset files,
+82
+83             OUTPUT FILES:    <data>_miss.sas7bdat --> subset of input dataset,
+84                              only rows missing both <>STRESN and <>STRESC or
+85                              missing EXTRT for the ex data are included
+86
+87                              <data>_nomiss.sas7bdat --> subset of input dataset,
+88                              only rows NOT (missing both <>STRESN and <>STRESC or
+89                              missing EXTRT for the ex data) are included
+90
+91         ***********************************************************************;
+92         options nodate LS=150 PS=58 center formchar='|----|+|---+=|-/\<>' mergenoby=error mprint
+93         compress=no minoperator;
+NOTE: Option LS changed to 150.
+NOTE: Option PS changed to 58.
+NOTE: Option FORMCHAR changed to |----|+|---+=|-/\<>.
+NOTE: Option MERGENOBY changed to ERROR.
+NOTE: Option COMPRESS changed to NO.
+94
+95
+96         **********************************************************************
+97                                LINES TO UPDATE EACH RUN
+98         *********************************************************************;
+99
+100        %let OUTPUT = ./input;  /*location of output datasets*/
+101
+102        %let ds = dm sc qsmd qsop ex ft;  /*space-separated list of datasets, order does not matter*/
+103
+104        %let INPUT = ./input;  /*location of input datasets*/
+105
+106        **********************************************************************
+107                                     END OF UPDATE
+108        *********************************************************************;
+109
+110        libname data "&input";
+NOTE: Library DATA assigned path=./input.
+111        libname out "&output";
+NOTE: Library OUT assigned path=./input.
+112
+113        ****create work versions of data;
+114        %macro work_vers;
+115        %let i = 1;
+116        %do %until (%scan(&ds,&i)=);
+117            %let dt = %scan(&ds,&i);
+118
+119            data &dt;
+120                set data.&dt;
+121            run;
+122
+123            %let i = %eval(&i + 1);
+124        %end;
+125        %mend;
+126        %work_vers;
+MPRINT(WORK_VERS):   data dm;
+MPRINT(WORK_VERS):   set data.dm;
+MPRINT(WORK_VERS):   run;
+MPRINT(WORK_VERS):   data sc;
+MPRINT(WORK_VERS):   set data.sc;
+MPRINT(WORK_VERS):   run;
+MPRINT(WORK_VERS):   data qsmd;
+MPRINT(WORK_VERS):   set data.qsmd;
+MPRINT(WORK_VERS):   run;
+MPRINT(WORK_VERS):   data qsop;
+MPRINT(WORK_VERS):   set data.qsop;
+MPRINT(WORK_VERS):   run;
+MPRINT(WORK_VERS):   data ex;
+MPRINT(WORK_VERS):   set data.ex;
+MPRINT(WORK_VERS):   run;
+MPRINT(WORK_VERS):   data ft;
+MPRINT(WORK_VERS):   set data.ft;
+MPRINT(WORK_VERS):   run;
+NOTE: DATA WORK.DM
+
+
+NOTE: There were 2 observations read from the data set DATA.DM.
+NOTE: The data set WORK.DM has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.SC
+
+
+NOTE: There were 2 observations read from the data set DATA.SC.
+NOTE: The data set WORK.SC has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.QSMD
+
+
+NOTE: There were 3 observations read from the data set DATA.QSMD.
+NOTE: The data set WORK.QSMD has 3 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.QSOP
+
+
+NOTE: There were 2 observations read from the data set DATA.QSOP.
+NOTE: The data set WORK.QSOP has 2 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.EX
+
+
+NOTE: There were 2 observations read from the data set DATA.EX.
+NOTE: The data set WORK.EX has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.FT
+
+
+NOTE: There were 3 observations read from the data set DATA.FT.
+NOTE: The data set WORK.FT has 3 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+127
+128        ****loop through datasets, checking for unacceptably missing values;
+129        %macro by_dataset;
+130
+131        %let j = 1;
+132        %do %until (%scan(&ds,&j)=);
+133            %let data = %scan(&ds,&j);
+134
+135                %put &data;
+136
+137        %let varname=; %let varc=; %let varn=; %let ftstat_exist=;
+138        proc sql noprint;
+139            /*find TESTCD, STRESC, and STRESN variable name*/
+140            select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("&data") and
+141                index(upcase(name),"TESTCD") > 0;  %put &varname;
+142            select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("&data") and
+143                index(upcase(name),"STRESC") > 0;
+144            select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("&data") and
+145                index(upcase(name),"STRESN") > 0;
+146
+147            /*check to see if variable FTSTAT exists in current dataset/iteration (allows for dataset to be named something other than "FT")*/
+148            select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("&data") and upcase(name) = "FTSTAT";
+149        quit;
+150
+151        %if &varname ^= and &varc ^= and &varn^= %then %do;
+152            data &data._upd0 &data._miss0;
+153                set &data;
+154
+155                if (missing(&varc) or strip(&varc) = ".") and missing(&varn) then flag = 1;
+156
+157                %if &ftstat_exist = FTSTAT %then %do;
+158                    if upcase(FTSTAT) = "NOT DONE" and flag = 1 then flag = .;
+159                %end;
+160
+161                if flag = 1 then output &data._miss0;
+162                else output &data._upd0;
+163            run;
+164
+165            proc sql noprint;
+166                create table out.&data._nomiss (drop=flag) as
+167                    select * from &data._upd0;
+168                create table out.&data._miss (drop=flag) as
+169                    select * from &data._miss0;
+170            quit;
+171        %end;
+172        %else %if &data = ex %then %do;
+173            data &data._upd0 &data._miss0;
+174                set &data;
+175
+176                if missing(extrt) then flag = 1;
+177
+178                if flag = 1 then output &data._miss0;
+179                else output &data._upd0;
+180            run;
+181
+182            proc sql noprint;
+183                create table out.&data._nomiss (drop=flag) as
+184                    select * from &data._upd0;
+185                create table out.&data._miss (drop=flag) as
+186                    select * from &data._miss0;
+187            quit;
+188        %end;
+189        %else %do;
+190             %put ***************************;
+191             %put Dataset &data does not contain <>STRESC or <>STRESN, or is not the ex dataset;
+192             %put ***************************;
+193
+194             data out.&data._nomiss;
+195                set &data;
+196             run;
+197        %end;
+198
+199
+200            %let j = %eval(&j + 1);
+201        %end;
+202        %mend;
+203
+204        %by_dataset;
+dm
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("dm") and index(upcase(name),"TESTCD") > 0;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+
+MPRINT(BY_DATASET):   select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("dm") and index(upcase(name),"STRESC") > 0;
+MPRINT(BY_DATASET):   select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("dm") and index(upcase(name),"STRESN") > 0;
+MPRINT(BY_DATASET):   select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("dm") and upcase(name) = "FTSTAT";
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: No rows were selected.
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+***************************
+Dataset dm does not contain <>STRESC or <>STRESN, or is not the ex dataset
+***************************
+MPRINT(BY_DATASET):   data out.dm_nomiss;
+MPRINT(BY_DATASET):   set dm;
+MPRINT(BY_DATASET):   run;
+NOTE: DATA OUT.DM_NOMISS
+
+
+NOTE: There were 2 observations read from the data set WORK.DM.
+NOTE: The data set OUT.DM_NOMISS has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+sc
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("sc") and index(upcase(name),"TESTCD") > 0;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+sctestcd
+MPRINT(BY_DATASET):   select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("sc") and index(upcase(name),"STRESC") > 0;
+MPRINT(BY_DATASET):   select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("sc") and index(upcase(name),"STRESN") > 0;
+MPRINT(BY_DATASET):   select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("sc") and upcase(name) = "FTSTAT";
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: No rows were selected.
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+***************************
+Dataset sc does not contain <>STRESC or <>STRESN, or is not the ex dataset
+***************************
+MPRINT(BY_DATASET):   data out.sc_nomiss;
+MPRINT(BY_DATASET):   set sc;
+MPRINT(BY_DATASET):   run;
+NOTE: DATA OUT.SC_NOMISS
+
+
+NOTE: There were 2 observations read from the data set WORK.SC.
+NOTE: The data set OUT.SC_NOMISS has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+qsmd
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("qsmd") and index(upcase(name),"TESTCD") > 0;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+qstestcd
+MPRINT(BY_DATASET):   select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("qsmd") and index(upcase(name),"STRESC") > 0;
+MPRINT(BY_DATASET):   select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("qsmd") and index(upcase(name),"STRESN") > 0;
+MPRINT(BY_DATASET):   select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("qsmd") and upcase(name) = "FTSTAT";
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+MPRINT(BY_DATASET):   data qsmd_upd0 qsmd_miss0;
+MPRINT(BY_DATASET):   set qsmd;
+MPRINT(BY_DATASET):   if (missing(qsstresc) or strip(qsstresc) = ".") and missing(qsstresn) then flag = 1;
+MPRINT(BY_DATASET):   if flag = 1 then output qsmd_miss0;
+MPRINT(BY_DATASET):   else output qsmd_upd0;
+MPRINT(BY_DATASET):   run;
+NOTE: DATA WORK.QSMD_UPD0 WORK.QSMD_MISS0
+
+NOTE: Multi-output DATA step splits stream into: qsmd_upd0 qsmd_miss0
+
+NOTE: There were 3 observations read from the data set WORK.QSMD.
+NOTE: The data set WORK.QSMD_UPD0 has 2 observations and 5 variables.
+NOTE: The data set WORK.QSMD_MISS0 has 1 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   create table out.qsmd_nomiss (drop=flag) as select * from qsmd_upd0;
+MPRINT(BY_DATASET):   create table out.qsmd_miss (drop=flag) as select * from qsmd_miss0;
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: Table OUT.QSMD_NOMISS created, with 2 rows and 4 columns.
+NOTE: Table OUT.QSMD_MISS created, with 1 rows and 4 columns.
+NOTE: PROC SQL statement used.
+qsop
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("qsop") and index(upcase(name),"TESTCD") > 0;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+qstestcd
+MPRINT(BY_DATASET):   select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("qsop") and index(upcase(name),"STRESC") > 0;
+MPRINT(BY_DATASET):   select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("qsop") and index(upcase(name),"STRESN") > 0;
+MPRINT(BY_DATASET):   select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("qsop") and upcase(name) = "FTSTAT";
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+MPRINT(BY_DATASET):   data qsop_upd0 qsop_miss0;
+MPRINT(BY_DATASET):   set qsop;
+MPRINT(BY_DATASET):   if (missing(qsstresc) or strip(qsstresc) = ".") and missing(qsstresn) then flag = 1;
+MPRINT(BY_DATASET):   if flag = 1 then output qsop_miss0;
+MPRINT(BY_DATASET):   else output qsop_upd0;
+MPRINT(BY_DATASET):   run;
+NOTE: DATA WORK.QSOP_UPD0 WORK.QSOP_MISS0
+
+NOTE: Multi-output DATA step splits stream into: qsop_upd0 qsop_miss0
+
+NOTE: There were 2 observations read from the data set WORK.QSOP.
+NOTE: The data set WORK.QSOP_UPD0 has 1 observations and 5 variables.
+NOTE: The data set WORK.QSOP_MISS0 has 1 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   create table out.qsop_nomiss (drop=flag) as select * from qsop_upd0;
+MPRINT(BY_DATASET):   create table out.qsop_miss (drop=flag) as select * from qsop_miss0;
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: Table OUT.QSOP_NOMISS created, with 1 rows and 4 columns.
+NOTE: Table OUT.QSOP_MISS created, with 1 rows and 4 columns.
+NOTE: PROC SQL statement used.
+ex
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("ex") and index(upcase(name),"TESTCD") > 0;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+
+MPRINT(BY_DATASET):   select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("ex") and index(upcase(name),"STRESC") > 0;
+MPRINT(BY_DATASET):   select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("ex") and index(upcase(name),"STRESN") > 0;
+MPRINT(BY_DATASET):   select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("ex") and upcase(name) = "FTSTAT";
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: No rows were selected.
+NOTE: No rows were selected.
+NOTE: No rows were selected.
+NOTE: PROC SQL statement used.
+MPRINT(BY_DATASET):   data ex_upd0 ex_miss0;
+MPRINT(BY_DATASET):   set ex;
+MPRINT(BY_DATASET):   if missing(extrt) then flag = 1;
+MPRINT(BY_DATASET):   if flag = 1 then output ex_miss0;
+MPRINT(BY_DATASET):   else output ex_upd0;
+MPRINT(BY_DATASET):   run;
+NOTE: DATA WORK.EX_UPD0 WORK.EX_MISS0
+
+NOTE: Multi-output DATA step splits stream into: ex_upd0 ex_miss0
+
+NOTE: There were 2 observations read from the data set WORK.EX.
+NOTE: The data set WORK.EX_UPD0 has 1 observations and 3 variables.
+NOTE: The data set WORK.EX_MISS0 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   create table out.ex_nomiss (drop=flag) as select * from ex_upd0;
+MPRINT(BY_DATASET):   create table out.ex_miss (drop=flag) as select * from ex_miss0;
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: Table OUT.EX_NOMISS created, with 1 rows and 2 columns.
+NOTE: Table OUT.EX_MISS created, with 1 rows and 2 columns.
+NOTE: PROC SQL statement used.
+ft
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   select name into :varname trimmed from dictionary.columns where upcase(memname)=upcase("ft") and index(upcase(name),"TESTCD") > 0;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+fttestcd
+MPRINT(BY_DATASET):   select name into :varc trimmed from dictionary.columns where upcase(memname)=upcase("ft") and index(upcase(name),"STRESC") > 0;
+MPRINT(BY_DATASET):   select name into :varn trimmed from dictionary.columns where upcase(memname)=upcase("ft") and index(upcase(name),"STRESN") > 0;
+MPRINT(BY_DATASET):   select upcase(name) into :ftstat_exist trimmed from dictionary.columns where upcase(memname)=upcase("ft") and upcase(name) = "FTSTAT";
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+MPRINT(BY_DATASET):   data ft_upd0 ft_miss0;
+MPRINT(BY_DATASET):   set ft;
+MPRINT(BY_DATASET):   if (missing(ftstresc) or strip(ftstresc) = ".") and missing(ftstresn) then flag = 1;
+MPRINT(BY_DATASET):   if upcase(FTSTAT) = "NOT DONE" and flag = 1 then flag = .;
+MPRINT(BY_DATASET):   if flag = 1 then output ft_miss0;
+MPRINT(BY_DATASET):   else output ft_upd0;
+MPRINT(BY_DATASET):   run;
+NOTE: DATA WORK.FT_UPD0 WORK.FT_MISS0
+
+NOTE: Multi-output DATA step splits stream into: ft_upd0 ft_miss0
+
+NOTE: There were 3 observations read from the data set WORK.FT.
+NOTE: The data set WORK.FT_UPD0 has 2 observations and 6 variables.
+NOTE: The data set WORK.FT_MISS0 has 1 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+MPRINT(BY_DATASET):   proc sql noprint;
+MPRINT(BY_DATASET):   create table out.ft_nomiss (drop=flag) as select * from ft_upd0;
+MPRINT(BY_DATASET):   create table out.ft_miss (drop=flag) as select * from ft_miss0;
+MPRINT(BY_DATASET):   quit;
+NOTE: PROC SQL 
+
+NOTE: Table OUT.FT_NOMISS created, with 2 rows and 5 columns.
+NOTE: Table OUT.FT_MISS created, with 1 rows and 5 columns.
+NOTE: PROC SQL statement used.

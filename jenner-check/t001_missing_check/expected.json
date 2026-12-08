@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-08T02:40:20.391653Z",
+  "_captured_run_id": "r_91ed15aea7a14aa4a20b40fd09f02cad",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Table OUT.FT_NOMISS created, with 2 rows and 5 columns.",
+    "NOTE: Table OUT.FT_MISS created, with 1 rows and 5 columns.",
+    "NOTE: Table OUT.EX_MISS created, with 1 rows and 2 columns.",
+    "NOTE: Table OUT.QSMD_MISS created, with 1 rows and 4 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
